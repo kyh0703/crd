@@ -1,0 +1,14 @@
+apiVersion: platform.overthinker.io/v1alpha1
+kind: Tenant
+metadata:
+  labels:
+    app.kubernetes.io/name: operator
+    app.kubernetes.io/managed-by: kustomize
+  name: tenant-sample
+spec:
+  displayName: Sample Tenant
+  quota:
+    cpu: "2"
+    memory: 4Gi
+    storage: 20Gi
+    pods: 20
