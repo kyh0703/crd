@@ -21,6 +21,7 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	appsv1 "k8s.io/api/apps/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -28,6 +29,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	platformv1alpha1 "over-operator/api/v1alpha1"
+	"over-operator/internal/workload"
 )
 
 var _ = Describe("Tenant Controller", func() {
@@ -54,16 +56,25 @@ var _ = Describe("Tenant Controller", func() {
 						Name:      resourceName,
 						Namespace: resourceNamespace,
 					},
-					// TODO(user): Specify other spec details if needed.
+					Spec: platformv1alpha1.TenantSpec{
+						TenantID: "test-tenant",
+					},
 				}
 				Expect(k8sClient.Create(ctx, resource)).To(Succeed())
 			}
 		})
 
 		AfterEach(func() {
-			// TODO(user): Cleanup logic after each test, like removing the resource instance.
+			deployment := &appsv1.Deployment{}
+			err := k8sClient.Get(ctx, typeNamespacedName, deployment)
+			if err == nil {
+				Expect(k8sClient.Delete(ctx, deployment)).To(Succeed())
+			} else {
+				Expect(errors.IsNotFound(err)).To(BeTrue())
+			}
+
 			resource := &platformv1alpha1.Tenant{}
-			err := k8sClient.Get(ctx, typeNamespacedName, resource)
+			err = k8sClient.Get(ctx, typeNamespacedName, resource)
 			Expect(err).NotTo(HaveOccurred())
 
 			By("Cleanup the specific resource instance Tenant")
@@ -80,8 +91,20 @@ var _ = Describe("Tenant Controller", func() {
 				NamespacedName: typeNamespacedName,
 			})
 			Expect(err).NotTo(HaveOccurred())
-			// TODO(user): Add more specific assertions depending on your controller's reconciliation logic.
-			// Example: If you expect a certain status condition after reconciliation, verify it here.
+
+			deployment := &appsv1.Deployment{}
+			Expect(k8sClient.Get(ctx, typeNamespacedName, deployment)).To(Succeed())
+			Expect(deployment.Spec.Template.Spec.Containers).To(HaveLen(1))
+			Expect(deployment.Spec.Template.Spec.Containers[0].Image).To(Equal("nginx:alpine"))
+			Expect(deployment.Labels[workload.TenantIDLabel]).To(Equal("test-tenant"))
+			hasControllerOwner := false
+			for _, ownerReference := range deployment.OwnerReferences {
+				if ownerReference.Name == resourceName && ownerReference.Controller != nil && *ownerReference.Controller {
+					hasControllerOwner = true
+					break
+				}
+			}
+			Expect(hasControllerOwner).To(BeTrue())
 		})
 	})
 })

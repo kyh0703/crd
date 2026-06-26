@@ -6,6 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: tenant-sample
 spec:
+  tenantID: sample-tenant
   displayName: Sample Tenant
   quota:
     cpu: "2"

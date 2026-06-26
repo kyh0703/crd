@@ -27,6 +27,12 @@ import (
 
 // TenantSpec defines the desired state of Tenant
 type TenantSpec struct {
+	// +kubebuilder:validation:Required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
+	TenantID string `json:"tenantID"`
+
 	// +optional
 	// +kubebuilder:validation:MaxLength=100
 	DisplayName string `json:"displayName,omitempty"`
@@ -75,11 +81,11 @@ type TenantUsage struct {
 	Storage resource.Quantity `json:"storage,omitempty"`
 
 	// +optional
-	// +kubebuilder:validation:Minimun=0
+	// +kubebuilder:validation:Minimum=0
 	Pods *int32 `json:"pods,omitempty"`
 
 	// +optional
-	// +kubebuilder:validation:Minimun=0
+	// +kubebuilder:validation:Minimum=0
 	Namespaces *int32 `json:"namespaces,omitempty"`
 
 	// +optional
